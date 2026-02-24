@@ -1,0 +1,11 @@
+-- Migration: Add role-specific fields to users table
+-- Preferred: run Node script (safe to re-run): node database/migrate_user_columns.js
+-- Or run manually in MySQL (run each line; skip if column exists):
+-- USE medicotracking;
+-- ALTER TABLE users ADD COLUMN licence_no VARCHAR(100) AFTER state;
+-- ALTER TABLE users ADD COLUMN pincode VARCHAR(20) AFTER licence_no;
+-- ALTER TABLE users ADD COLUMN branch_name VARCHAR(255) AFTER pincode;
+-- ALTER TABLE users ADD COLUMN branch_id VARCHAR(100) AFTER branch_name;
+-- ALTER TABLE users ADD COLUMN service_name VARCHAR(255) AFTER branch_id;
+-- ALTER TABLE users ADD COLUMN service_id VARCHAR(100) AFTER service_name;
+-- ALTER TABLE users ADD COLUMN pharmacy_id VARCHAR(100) AFTER pharmacy_name;
