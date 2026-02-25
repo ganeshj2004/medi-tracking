@@ -179,3 +179,95 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     INDEX idx_user (user_id),
     INDEX idx_created_at (created_at)
 );
+
+-- ================================
+-- DEFAULT USERS (NON-ADMIN)
+-- Password for all users: admin123
+-- Password hash will be updated later if needed
+-- ================================
+
+INSERT INTO users (
+    username, email, password, role_id,
+    branch_name, branch_id,
+    service_name, service_id,
+    pharmacy_name, pharmacy_id,
+    address, district, state, pincode,
+    licence_no, is_active
+) VALUES
+
+-- Manufacturer
+(
+    'manufacturer1',
+    'manufacturer1@meditrack.com',
+    'PLACEHOLDER_HASH',
+    (SELECT id FROM roles WHERE role_name = 'manufacturer'),
+    'Chennai Manufacturing Unit',
+    'MFG001',
+    NULL, NULL,
+    NULL, NULL,
+    'Industrial Estate, Chennai',
+    'Chennai',
+    'Tamil Nadu',
+    '600001',
+    NULL,
+    TRUE
+),
+
+-- Distributor
+(
+    'distributor1',
+    'distributor1@meditrack.com',
+    'PLACEHOLDER_HASH',
+    (SELECT id FROM roles WHERE role_name = 'distributor'),
+    NULL, NULL,
+    'South Zone Distribution',
+    'DST001',
+    NULL, NULL,
+    'Warehouse Road, Madurai',
+    'Madurai',
+    'Tamil Nadu',
+    '625001',
+    NULL,
+    TRUE
+),
+
+-- Pharmacy
+(
+    'pharmacy1',
+    'pharmacy1@meditrack.com',
+    'PLACEHOLDER_HASH',
+    (SELECT id FROM roles WHERE role_name = 'pharmacy'),
+    NULL, NULL,
+    NULL, NULL,
+    'Apollo Pharmacy',
+    'PH001',
+    'Main Bazaar Street',
+    'Madurai',
+    'Tamil Nadu',
+    '625020',
+    'TNPHARM12345',
+    TRUE
+)
+ON DUPLICATE KEY UPDATE username=username;
+
+-- ================================
+-- DEFAULT MEDICINES
+-- ================================
+
+INSERT INTO medicines (name, description, manufacturer_id) VALUES
+(
+    'Paracetamol 500mg',
+    'Used to treat fever and mild to moderate pain',
+    (SELECT id FROM users WHERE username = 'manufacturer1')
+),
+(
+    'Amoxicillin 250mg',
+    'Antibiotic used for bacterial infections',
+    (SELECT id FROM users WHERE username = 'manufacturer1')
+),
+(
+    'Cetrizine 10mg',
+    'Used to relieve allergy symptoms',
+    (SELECT id FROM users WHERE username = 'manufacturer1')
+)
+ON DUPLICATE KEY UPDATE name=name;
