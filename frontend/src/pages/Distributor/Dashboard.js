@@ -1,17 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Table, Tabs, Tab, Button, Modal, Form, Alert, Badge } from 'react-bootstrap';
-import { 
-  getOrders, createOrder, getTransfers, verifyQRCode, receiveTransfer, 
-  getStock, createTransfer, getManufacturers, getManufacturersWithStock, getMedicines, getPharmacies,
-  getPharmacyOrders, dispatchPharmacyOrder, getHistory
-} from '../../services/distributorService';
-import QRScanner from '../../components/QRScanner';
-import QRCodeDisplay from '../../components/QRCodeDisplay';
-import { QRCodeCanvas } from 'qrcode.react';
-import './Dashboard.css';
+import React, { useState, useEffect } from "react";
+import {
+  Row,
+  Col,
+  Card,
+  Table,
+  Tabs,
+  Tab,
+  Button,
+  Modal,
+  Form,
+  Alert,
+  Badge,
+} from "react-bootstrap";
+import {
+  getOrders,
+  createOrder,
+  getTransfers,
+  verifyQRCode,
+  receiveTransfer,
+  getStock,
+  createTransfer,
+  getManufacturers,
+  getManufacturersWithStock,
+  getMedicines,
+  getPharmacies,
+  getPharmacyOrders,
+  dispatchPharmacyOrder,
+  getHistory,
+} from "../../services/distributorService";
+import QRScanner from "../../components/QRScanner";
+import QRCodeDisplay from "../../components/QRCodeDisplay";
+import { QRCodeCanvas } from "qrcode.react";
+import "./Dashboard.css";
 
 const DistributorDashboard = () => {
-  const [activeTab, setActiveTab] = useState('orders');
+  const [activeTab, setActiveTab] = useState("orders");
   const [orders, setOrders] = useState([]);
   const [transfers, setTransfers] = useState([]);
   const [stock, setStock] = useState([]);
@@ -19,9 +42,9 @@ const DistributorDashboard = () => {
   const [medicines, setMedicines] = useState([]);
   const [pharmacies, setPharmacies] = useState([]);
   const [, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
@@ -32,13 +55,21 @@ const DistributorDashboard = () => {
   const [showQRPharmacyModal, setShowQRPharmacyModal] = useState(false);
   const [lastDispatchedTransfer, setLastDispatchedTransfer] = useState(null);
   const [history, setHistory] = useState([]);
-  
-  const [orderForm, setOrderForm] = useState({ medicineId: '', quantity: '', toUserId: '' });
+
+  const [orderForm, setOrderForm] = useState({
+    medicineId: "",
+    quantity: "",
+    toUserId: "",
+  });
   const [filteredManufacturers, setFilteredManufacturers] = useState([]);
-  const [transferForm, setTransferForm] = useState({ batchId: '', quantity: '', toUserId: '' });
+  const [transferForm, setTransferForm] = useState({
+    batchId: "",
+    quantity: "",
+    toUserId: "",
+  });
   const [qrResult, setQrResult] = useState(null);
 
-  const user = JSON.parse(localStorage.getItem('user'));
+  const user = JSON.parse(localStorage.getItem("user"));
 
   useEffect(() => {
     loadData();
@@ -48,46 +79,49 @@ const DistributorDashboard = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      setError('');
-      
-      if (activeTab === 'orders') {
+      setError("");
+
+      if (activeTab === "orders") {
         const res = await getOrders();
         setOrders(res.data);
-      } else if (activeTab === 'transfers') {
+      } else if (activeTab === "transfers") {
         const res = await getTransfers();
         setTransfers(res.data);
-      } else if (activeTab === 'stock') {
+      } else if (activeTab === "stock") {
         const res = await getStock();
         setStock(res.data);
-      } else if (activeTab === 'pharmacyOrders') {
+      } else if (activeTab === "pharmacyOrders") {
         const res = await getPharmacyOrders();
         setPharmacyOrders(res.data || []);
-      } else if (activeTab === 'history') {
+      } else if (activeTab === "history") {
         const res = await getHistory();
         setHistory(res.data || []);
       }
-      
+
       // Load data when modals open
       if (showOrderModal) {
         try {
-          const [manRes, medRes] = await Promise.all([getManufacturers(), getMedicines()]);
+          const [manRes, medRes] = await Promise.all([
+            getManufacturers(),
+            getMedicines(),
+          ]);
           setManufacturers(manRes.data || []);
           setMedicines(medRes.data || []);
         } catch (err) {
-          console.error('Failed to load order modal data:', err);
+          console.error("Failed to load order modal data:", err);
         }
       }
-      
+
       if (showTransferModal) {
         const [pharmRes] = await Promise.all([getPharmacies()]);
         setPharmacies(pharmRes.data);
-        if (activeTab === 'stock') {
+        if (activeTab === "stock") {
           const stockRes = await getStock();
           setStock(stockRes.data);
         }
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load data');
+      setError(err.response?.data?.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -96,63 +130,63 @@ const DistributorDashboard = () => {
   const handleCreateOrder = async (e) => {
     e.preventDefault();
     try {
-      setError('');
+      setError("");
       await createOrder(orderForm);
-      setSuccess('Order created successfully');
+      setSuccess("Order created successfully");
       setShowOrderModal(false);
-      setOrderForm({ medicineId: '', quantity: '', toUserId: '' });
+      setOrderForm({ medicineId: "", quantity: "", toUserId: "" });
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create order');
+      setError(err.response?.data?.message || "Failed to create order");
     }
   };
-
 
   const openReceiveScan = (transferId) => {
     setReceiveTransferId(transferId);
     setShowReceiveScanModal(true);
-    setError('');
+    setError("");
   };
 
   const handleReceiveTransfer = async (transferId, scannedData) => {
     try {
-      setError('');
+      setError("");
       await receiveTransfer(transferId, scannedData);
-      setSuccess('Transfer received successfully. QR verified.');
+      setSuccess("Transfer received successfully. QR verified.");
       setShowReceiveScanModal(false);
       setReceiveTransferId(null);
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to receive transfer');
-      if (err.response?.data?.message?.includes('mismatch')) {
-        setError('QR code mismatch. You may raise a complaint.');
+      setError(err.response?.data?.message || "Failed to receive transfer");
+      if (err.response?.data?.message?.includes("mismatch")) {
+        setError("QR code mismatch. You may raise a complaint.");
       }
     }
   };
 
-  const downloadCanvasById = (canvasId, filenameBase = 'qr-code') => {
+  const downloadCanvasById = (canvasId, filenameBase = "qr-code") => {
     const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const pngUrl = canvas.toDataURL('image/png').replace('image/png', 'image/octet-stream');
-    const link = document.createElement('a');
-    link.href = pngUrl;
+    if (!canvas) {
+      console.error("Canvas not found:", canvasId);
+      return;
+    }
+
+    const link = document.createElement("a");
     link.download = `${filenameBase}.png`;
-    document.body.appendChild(link);
+    link.href = canvas.toDataURL("image/png", 1.0);
     link.click();
-    document.body.removeChild(link);
   };
 
   const handleCreateTransfer = async (e) => {
     e.preventDefault();
     try {
-      setError('');
+      setError("");
       await createTransfer(transferForm);
-      setSuccess('Transfer created successfully');
+      setSuccess("Transfer created successfully");
       setShowTransferModal(false);
-      setTransferForm({ batchId: '', quantity: '', toUserId: '' });
+      setTransferForm({ batchId: "", quantity: "", toUserId: "" });
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create transfer');
+      setError(err.response?.data?.message || "Failed to create transfer");
     }
   };
 
@@ -161,7 +195,7 @@ const DistributorDashboard = () => {
       const res = await getPharmacyOrders();
       setPharmacyOrders(res.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load pharmacy orders');
+      setError(err.response?.data?.message || "Failed to load pharmacy orders");
     }
   };
 
@@ -172,9 +206,9 @@ const DistributorDashboard = () => {
 
   const handleDispatchPharmacyOrder = async (orderId) => {
     try {
-      setError('');
+      setError("");
       const result = await dispatchPharmacyOrder(orderId);
-      setSuccess('Pharmacy order dispatched successfully');
+      setSuccess("Pharmacy order dispatched successfully");
       if (result?.data?.transfer?.transfer_qr_payload) {
         setLastDispatchedTransfer(result.data.transfer);
         setShowQRPharmacyModal(true);
@@ -182,7 +216,9 @@ const DistributorDashboard = () => {
       await loadPharmacyOrders();
       await loadData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to dispatch pharmacy order');
+      setError(
+        err.response?.data?.message || "Failed to dispatch pharmacy order",
+      );
     }
   };
 
@@ -196,7 +232,7 @@ const DistributorDashboard = () => {
       {error && (
         <Row className="mt-3">
           <Col>
-            <Alert variant="danger" dismissible onClose={() => setError('')}>
+            <Alert variant="danger" dismissible onClose={() => setError("")}>
               {error}
             </Alert>
           </Col>
@@ -206,7 +242,7 @@ const DistributorDashboard = () => {
       {success && (
         <Row className="mt-3">
           <Col>
-            <Alert variant="success" dismissible onClose={() => setSuccess('')}>
+            <Alert variant="success" dismissible onClose={() => setSuccess("")}>
               {success}
             </Alert>
           </Col>
@@ -220,16 +256,25 @@ const DistributorDashboard = () => {
               <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)}>
                 <Tab eventKey="orders" title="Orders">
                   <div className="mt-3">
-                    <Button onClick={async () => {
-                      setShowOrderModal(true);
-                      try {
-                        const [manRes, medRes] = await Promise.all([getManufacturers(), getMedicines()]);
-                        setManufacturers(manRes.data || []);
-                        setMedicines(medRes.data || []);
-                      } catch (err) {
-                        setError(err.response?.data?.message || 'Failed to load data');
-                      }
-                    }} className="mb-3">
+                    <Button
+                      onClick={async () => {
+                        setShowOrderModal(true);
+                        try {
+                          const [manRes, medRes] = await Promise.all([
+                            getManufacturers(),
+                            getMedicines(),
+                          ]);
+                          setManufacturers(manRes.data || []);
+                          setMedicines(medRes.data || []);
+                        } catch (err) {
+                          setError(
+                            err.response?.data?.message ||
+                              "Failed to load data",
+                          );
+                        }
+                      }}
+                      className="mb-3"
+                    >
                       Place Order to Manufacturer
                     </Button>
                     <Table striped bordered hover>
@@ -247,7 +292,10 @@ const DistributorDashboard = () => {
                       <tbody>
                         {orders.length === 0 ? (
                           <tr>
-                            <td colSpan="7" className="text-center text-muted py-4">
+                            <td
+                              colSpan="7"
+                              className="text-center text-muted py-4"
+                            >
                               No orders found
                             </td>
                           </tr>
@@ -256,22 +304,49 @@ const DistributorDashboard = () => {
                             const isReceiving = order.to_user_id === user.id;
                             return (
                               <tr key={order.id}>
-                                <td><strong>{order.order_number}</strong></td>
+                                <td>
+                                  <strong>{order.order_number}</strong>
+                                </td>
                                 <td>{order.medicine_name}</td>
                                 <td>{order.quantity}</td>
-                                <td>{isReceiving ? <span className="text-primary">{order.from_username}</span> : '-'}</td>
-                                <td>{!isReceiving ? <span className="text-success">{order.to_username}</span> : '-'}</td>
                                 <td>
-                                  <Badge bg={
-                                    order.status === 'RECEIVED' ? 'success' :
-                                    order.status === 'DISPATCHED' ? 'info' :
-                                    order.status === 'CANCELLED' ? 'danger' :
-                                    'warning'
-                                  }>
+                                  {isReceiving ? (
+                                    <span className="text-primary">
+                                      {order.from_username}
+                                    </span>
+                                  ) : (
+                                    "-"
+                                  )}
+                                </td>
+                                <td>
+                                  {!isReceiving ? (
+                                    <span className="text-success">
+                                      {order.to_username}
+                                    </span>
+                                  ) : (
+                                    "-"
+                                  )}
+                                </td>
+                                <td>
+                                  <Badge
+                                    bg={
+                                      order.status === "RECEIVED"
+                                        ? "success"
+                                        : order.status === "DISPATCHED"
+                                          ? "info"
+                                          : order.status === "CANCELLED"
+                                            ? "danger"
+                                            : "warning"
+                                    }
+                                  >
                                     {order.status}
                                   </Badge>
                                 </td>
-                                <td>{new Date(order.created_at).toLocaleDateString()}</td>
+                                <td>
+                                  {new Date(
+                                    order.created_at,
+                                  ).toLocaleDateString()}
+                                </td>
                               </tr>
                             );
                           })
@@ -302,14 +377,30 @@ const DistributorDashboard = () => {
                             <td>{transfer.batch_number}</td>
                             <td>{transfer.medicine_name}</td>
                             <td>{transfer.quantity}</td>
-                            <td>{transfer.from_username} → {transfer.to_username}</td>
-                            <td><Badge bg={transfer.status === 'RECEIVED' ? 'success' : 'warning'}>{transfer.status}</Badge></td>
                             <td>
-                              {transfer.status === 'IN_TRANSIT' && transfer.to_user_id === user.id && (
-                                <Button size="sm" onClick={() => openReceiveScan(transfer.id)}>
-                                  Receive
-                                </Button>
-                              )}
+                              {transfer.from_username} → {transfer.to_username}
+                            </td>
+                            <td>
+                              <Badge
+                                bg={
+                                  transfer.status === "RECEIVED"
+                                    ? "success"
+                                    : "warning"
+                                }
+                              >
+                                {transfer.status}
+                              </Badge>
+                            </td>
+                            <td>
+                              {transfer.status === "IN_TRANSIT" &&
+                                transfer.to_user_id === user.id && (
+                                  <Button
+                                    size="sm"
+                                    onClick={() => openReceiveScan(transfer.id)}
+                                  >
+                                    Receive
+                                  </Button>
+                                )}
                             </td>
                           </tr>
                         ))}
@@ -334,15 +425,22 @@ const DistributorDashboard = () => {
                       <tbody>
                         {pharmacyOrders.length === 0 ? (
                           <tr>
-                            <td colSpan="6" className="text-center text-muted py-4">
+                            <td
+                              colSpan="6"
+                              className="text-center text-muted py-4"
+                            >
                               No pharmacy order requests
                             </td>
                           </tr>
                         ) : (
                           pharmacyOrders.map((order) => (
                             <tr key={order.id}>
-                              <td><strong>{order.order_number}</strong></td>
-                              <td>{order.pharmacy_name || order.pharmacy_username}</td>
+                              <td>
+                                <strong>{order.order_number}</strong>
+                              </td>
+                              <td>
+                                {order.pharmacy_name || order.pharmacy_username}
+                              </td>
                               <td>{order.medicine_name}</td>
                               <td>{order.quantity}</td>
                               <td>
@@ -352,7 +450,9 @@ const DistributorDashboard = () => {
                                 <Button
                                   size="sm"
                                   variant="primary"
-                                  onClick={() => handleDispatchPharmacyOrder(order.id)}
+                                  onClick={() =>
+                                    handleDispatchPharmacyOrder(order.id)
+                                  }
                                 >
                                   Dispatch
                                 </Button>
@@ -384,7 +484,13 @@ const DistributorDashboard = () => {
                             <td>{item.medicine_name}</td>
                             <td>{item.quantity}</td>
                             <td>{item.available_quantity}</td>
-                            <td className={new Date(item.expiry_date) < new Date() ? 'text-danger' : ''}>
+                            <td
+                              className={
+                                new Date(item.expiry_date) < new Date()
+                                  ? "text-danger"
+                                  : ""
+                              }
+                            >
                               {new Date(item.expiry_date).toLocaleDateString()}
                             </td>
                           </tr>
@@ -410,17 +516,33 @@ const DistributorDashboard = () => {
                       </thead>
                       <tbody>
                         {history.length === 0 ? (
-                          <tr><td colSpan="7" className="text-center text-muted">No history yet.</td></tr>
+                          <tr>
+                            <td colSpan="7" className="text-center text-muted">
+                              No history yet.
+                            </td>
+                          </tr>
                         ) : (
                           history.map((ev, idx) => (
-                            <tr key={(ev.order_number || ev.transfer_number) + idx}>
-                              <td>{new Date(ev.event_date).toLocaleString()}</td>
-                              <td><Badge bg="info">{ev.event_type?.replace(/_/g, ' ')}</Badge></td>
+                            <tr
+                              key={
+                                (ev.order_number || ev.transfer_number) + idx
+                              }
+                            >
+                              <td>
+                                {new Date(ev.event_date).toLocaleString()}
+                              </td>
+                              <td>
+                                <Badge bg="info">
+                                  {ev.event_type?.replace(/_/g, " ")}
+                                </Badge>
+                              </td>
                               <td>{ev.order_number || ev.transfer_number}</td>
                               <td>{ev.medicine_name}</td>
                               <td>{ev.quantity}</td>
                               <td>{ev.from_username || ev.to_username}</td>
-                              <td><Badge bg="secondary">{ev.status}</Badge></td>
+                              <td>
+                                <Badge bg="secondary">{ev.status}</Badge>
+                              </td>
                             </tr>
                           ))
                         )}
@@ -447,14 +569,18 @@ const DistributorDashboard = () => {
                 value={orderForm.medicineId}
                 onChange={async (e) => {
                   const medId = e.target.value;
-                  setOrderForm({ ...orderForm, medicineId: medId, toUserId: '' });
+                  setOrderForm({
+                    ...orderForm,
+                    medicineId: medId,
+                    toUserId: "",
+                  });
                   setFilteredManufacturers([]);
                   if (medId) {
                     try {
                       const res = await getManufacturersWithStock(medId);
                       setFilteredManufacturers(res.data || []);
                     } catch (err) {
-                      setError('Failed to load manufacturers with stock');
+                      setError("Failed to load manufacturers with stock");
                     }
                   }
                 }}
@@ -462,7 +588,9 @@ const DistributorDashboard = () => {
               >
                 <option value="">Select Medicine First</option>
                 {medicines.map((med) => (
-                  <option key={med.id} value={med.id}>{med.name}</option>
+                  <option key={med.id} value={med.id}>
+                    {med.name}
+                  </option>
                 ))}
               </Form.Select>
             </Form.Group>
@@ -470,20 +598,28 @@ const DistributorDashboard = () => {
               <Form.Label>Manufacturer (with stock)</Form.Label>
               <Form.Select
                 value={orderForm.toUserId}
-                onChange={(e) => setOrderForm({ ...orderForm, toUserId: e.target.value })}
+                onChange={(e) =>
+                  setOrderForm({ ...orderForm, toUserId: e.target.value })
+                }
                 required
-                disabled={!orderForm.medicineId || filteredManufacturers.length === 0}
+                disabled={
+                  !orderForm.medicineId || filteredManufacturers.length === 0
+                }
               >
                 <option value="">
-                  {!orderForm.medicineId 
-                    ? 'Select medicine first' 
-                    : filteredManufacturers.length === 0 
-                    ? 'No manufacturers with stock for this medicine'
-                    : 'Select Manufacturer'}
+                  {!orderForm.medicineId
+                    ? "Select medicine first"
+                    : filteredManufacturers.length === 0
+                      ? "No manufacturers with stock for this medicine"
+                      : "Select Manufacturer"}
                 </option>
                 {filteredManufacturers.map((man) => (
                   <option key={man.id} value={man.id}>
-                    {man.username} {man.district && man.state ? `📍 ${man.district}, ${man.state}` : ''} | Stock: {man.total_stock || 0} units
+                    {man.username}{" "}
+                    {man.district && man.state
+                      ? `📍 ${man.district}, ${man.state}`
+                      : ""}{" "}
+                    | Stock: {man.total_stock || 0} units
                   </option>
                 ))}
               </Form.Select>
@@ -493,24 +629,37 @@ const DistributorDashboard = () => {
               <Form.Control
                 type="number"
                 value={orderForm.quantity}
-                onChange={(e) => setOrderForm({ ...orderForm, quantity: e.target.value })}
+                onChange={(e) =>
+                  setOrderForm({ ...orderForm, quantity: e.target.value })
+                }
                 required
                 min="1"
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowOrderModal(false)}>Cancel</Button>
-            <Button variant="primary" type="submit">Create Order</Button>
+            <Button
+              variant="secondary"
+              onClick={() => setShowOrderModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit">
+              Create Order
+            </Button>
           </Modal.Footer>
         </Form>
       </Modal>
 
       {/* QR Verification Modal */}
-      <Modal show={showQRModal} onHide={() => {
-        setShowQRModal(false);
-        setQrResult(null);
-      }} size="lg">
+      <Modal
+        show={showQRModal}
+        onHide={() => {
+          setShowQRModal(false);
+          setQrResult(null);
+        }}
+        size="lg"
+      >
         <Modal.Header closeButton>
           <Modal.Title>Verify QR Code</Modal.Title>
         </Modal.Header>
@@ -520,9 +669,11 @@ const DistributorDashboard = () => {
               try {
                 const res = await verifyQRCode(scannedData);
                 setQrResult(res.data);
-                setSuccess('QR code verified successfully');
+                setSuccess("QR code verified successfully");
               } catch (err) {
-                setError(err.response?.data?.message || 'QR verification failed');
+                setError(
+                  err.response?.data?.message || "QR verification failed",
+                );
                 setQrResult(null);
               }
             }}
@@ -533,23 +684,34 @@ const DistributorDashboard = () => {
           />
           {qrResult && (
             <Alert variant="success" className="mt-3">
-              <strong>Verified!</strong><br />
-              Batch: {qrResult.batch_number}<br />
-              Medicine: {qrResult.medicine_name}<br />
+              <strong>Verified!</strong>
+              <br />
+              Batch: {qrResult.batch_number}
+              <br />
+              Medicine: {qrResult.medicine_name}
+              <br />
               Expiry: {new Date(qrResult.expiry_date).toLocaleDateString()}
             </Alert>
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => {
-            setShowQRModal(false);
-            setQrResult(null);
-          }}>Close</Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setShowQRModal(false);
+              setQrResult(null);
+            }}
+          >
+            Close
+          </Button>
         </Modal.Footer>
       </Modal>
 
       {/* Transfer Modal */}
-      <Modal show={showTransferModal} onHide={() => setShowTransferModal(false)}>
+      <Modal
+        show={showTransferModal}
+        onHide={() => setShowTransferModal(false)}
+      >
         <Modal.Header closeButton>
           <Modal.Title>Dispatch to Pharmacy</Modal.Title>
         </Modal.Header>
@@ -559,13 +721,16 @@ const DistributorDashboard = () => {
               <Form.Label>Batch</Form.Label>
               <Form.Select
                 value={transferForm.batchId}
-                onChange={(e) => setTransferForm({ ...transferForm, batchId: e.target.value })}
+                onChange={(e) =>
+                  setTransferForm({ ...transferForm, batchId: e.target.value })
+                }
                 required
               >
                 <option value="">Select Batch</option>
                 {stock.map((item) => (
                   <option key={item.batch_id} value={item.batch_id}>
-                    {item.batch_number} - {item.medicine_name} (Available: {item.available_quantity})
+                    {item.batch_number} - {item.medicine_name} (Available:{" "}
+                    {item.available_quantity})
                   </option>
                 ))}
               </Form.Select>
@@ -574,13 +739,18 @@ const DistributorDashboard = () => {
               <Form.Label>Pharmacy</Form.Label>
               <Form.Select
                 value={transferForm.toUserId}
-                onChange={(e) => setTransferForm({ ...transferForm, toUserId: e.target.value })}
+                onChange={(e) =>
+                  setTransferForm({ ...transferForm, toUserId: e.target.value })
+                }
                 required
               >
                 <option value="">Select Pharmacy</option>
                 {pharmacies.map((pharm) => (
                   <option key={pharm.id} value={pharm.id}>
-                    {pharm.pharmacy_name || pharm.username} {pharm.district && pharm.state ? `📍 ${pharm.district}, ${pharm.state}` : ''}
+                    {pharm.pharmacy_name || pharm.username}{" "}
+                    {pharm.district && pharm.state
+                      ? `📍 ${pharm.district}, ${pharm.state}`
+                      : ""}
                   </option>
                 ))}
               </Form.Select>
@@ -590,21 +760,34 @@ const DistributorDashboard = () => {
               <Form.Control
                 type="number"
                 value={transferForm.quantity}
-                onChange={(e) => setTransferForm({ ...transferForm, quantity: e.target.value })}
+                onChange={(e) =>
+                  setTransferForm({ ...transferForm, quantity: e.target.value })
+                }
                 required
                 min="1"
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowTransferModal(false)}>Cancel</Button>
-            <Button variant="primary" type="submit">Create Transfer</Button>
+            <Button
+              variant="secondary"
+              onClick={() => setShowTransferModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit">
+              Create Transfer
+            </Button>
           </Modal.Footer>
         </Form>
       </Modal>
 
       {/* Pharmacy Orders Modal (kept for backward compatibility; use Pharmacy Orders tab instead) */}
-      <Modal show={showPharmacyOrdersModal} onHide={() => setShowPharmacyOrdersModal(false)} size="lg">
+      <Modal
+        show={showPharmacyOrdersModal}
+        onHide={() => setShowPharmacyOrdersModal(false)}
+        size="lg"
+      >
         <Modal.Header closeButton>
           <Modal.Title>Pharmacy Order Requests</Modal.Title>
         </Modal.Header>
@@ -614,74 +797,116 @@ const DistributorDashboard = () => {
           </p>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowPharmacyOrdersModal(false)}>
+          <Button
+            variant="secondary"
+            onClick={() => setShowPharmacyOrdersModal(false)}
+          >
             Cancel
           </Button>
         </Modal.Footer>
       </Modal>
 
       {/* Receive – Scan QR to verify and receive */}
-      <Modal show={showReceiveScanModal} onHide={() => { setShowReceiveScanModal(false); setReceiveTransferId(null); }} size="lg">
+      <Modal
+        show={showReceiveScanModal}
+        onHide={() => {
+          setShowReceiveScanModal(false);
+          setReceiveTransferId(null);
+        }}
+        size="lg"
+      >
         <Modal.Header closeButton>
           <Modal.Title>Scan consignment QR to receive</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <p className="text-muted small">Scan the QR code on the consignment. If it matches, status will change to Received.</p>
+          <p className="text-muted small">
+            Scan the QR code on the consignment. If it matches, status will
+            change to Received.
+          </p>
           <QRScanner
             onScanSuccess={async (scannedData) => {
-              if (receiveTransferId) await handleReceiveTransfer(receiveTransferId, scannedData);
+              if (receiveTransferId)
+                await handleReceiveTransfer(receiveTransferId, scannedData);
             }}
-            onClose={() => { setShowReceiveScanModal(false); setReceiveTransferId(null); }}
+            onClose={() => {
+              setShowReceiveScanModal(false);
+              setReceiveTransferId(null);
+            }}
           />
         </Modal.Body>
       </Modal>
 
       {/* QR Code after pharmacy order dispatch */}
-      <Modal show={showQRPharmacyModal} onHide={() => { setShowQRPharmacyModal(false); setLastDispatchedTransfer(null); }}>
+      <Modal
+        show={showQRPharmacyModal}
+        onHide={() => {
+          setShowQRPharmacyModal(false);
+          setLastDispatchedTransfer(null);
+        }}
+      >
         <Modal.Header closeButton>
           <Modal.Title>Consignment QR Code</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <p className="text-muted small">Pharmacy must scan this QR when receiving.</p>
+          <p className="text-muted small">
+            Pharmacy must scan this QR when receiving.
+          </p>
           {lastDispatchedTransfer?.transfer_qr_payload && (
             <>
-              <div className="text-center mb-2">
+              {/* QR SECTION */}
+              <div className="text-center mb-3">
                 <QRCodeDisplay
                   payload={lastDispatchedTransfer.transfer_qr_payload}
                   size={220}
                   title="Scan to verify"
                 />
-                {/* hidden canvas to enable high-quality download */}
-                <div style={{ position: 'absolute', left: -9999, top: -9999 }}>
-                  <QRCodeCanvas
-                    id={`qr-pharmacy-download-${lastDispatchedTransfer.id}`}
-                    value={
-                      typeof lastDispatchedTransfer.transfer_qr_payload === 'string'
-                        ? lastDispatchedTransfer.transfer_qr_payload
-                        : JSON.stringify(lastDispatchedTransfer.transfer_qr_payload)
-                    }
-                    size={260}
-                    level="M"
-                  />
-                </div>
               </div>
+
+              {/* Hidden High Quality QR (DO NOT TOUCH – needed for download) */}
+              <div style={{ position: "absolute", left: -9999, top: -9999 }}>
+                <QRCodeCanvas
+                  id={`qr-pharmacy-download-${lastDispatchedTransfer.id}`}
+                  value={
+                    typeof lastDispatchedTransfer.transfer_qr_payload ===
+                    "string"
+                      ? lastDispatchedTransfer.transfer_qr_payload
+                      : JSON.stringify(
+                          lastDispatchedTransfer.transfer_qr_payload,
+                        )
+                  }
+                  size={260}
+                  level="M"
+                />
+              </div>
+
+              {/* DETAILS SECTION */}
               {(() => {
                 try {
-                  const d = JSON.parse(lastDispatchedTransfer.transfer_qr_payload);
+                  const d =
+                    typeof lastDispatchedTransfer.transfer_qr_payload ===
+                    "string"
+                      ? JSON.parse(lastDispatchedTransfer.transfer_qr_payload)
+                      : lastDispatchedTransfer.transfer_qr_payload;
+
                   return (
-                    <div className="mt-3 small text-start">
+                    <div className="mt-3 small">
                       <strong>Details:</strong>
-                      <ul className="mb-0 mt-1">
-                        <li>Order: {d.order_number} | Transfer: {d.transfer_number}</li>
-                        <li>Medicine: {d.medicine_name} | Batch: {d.batch_number}</li>
-                        <li>Mfg: {d.manufacturing_date} | Exp: {d.expiry_date}</li>
+                      <ul className="mb-0 mt-2">
+                        <li>Order: {d.order_number}</li>
+                        <li>Transfer: {d.transfer_number}</li>
+                        <li>Medicine: {d.medicine_name}</li>
+                        <li>Batch: {d.batch_number}</li>
+                        <li>Mfg: {d.manufacturing_date}</li>
+                        <li>Exp: {d.expiry_date}</li>
                         <li>Qty: {d.quantity}</li>
                         <li>From: {d.from_place}</li>
                         <li>To: {d.to_place}</li>
                       </ul>
                     </div>
                   );
-                } catch { return null; }
+                } catch {
+                  return null;
+                }
               })()}
             </>
           )}
@@ -693,7 +918,7 @@ const DistributorDashboard = () => {
               lastDispatchedTransfer &&
               downloadCanvasById(
                 `qr-pharmacy-download-${lastDispatchedTransfer.id}`,
-                lastDispatchedTransfer.transfer_number || 'qr-code'
+                lastDispatchedTransfer.transfer_number || "qr-code",
               )
             }
           >
